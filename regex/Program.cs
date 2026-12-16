@@ -103,7 +103,13 @@ static class Program
             info.WriteLine(@"Progressing: " + filePath);
         }
 
-        var fileContent = File.ReadAllText(filePath);
+        string fileContent;
+        System.Text.Encoding encoding;
+        using (var reader = new StreamReader(filePath, new System.Text.UTF8Encoding(false), detectEncodingFromByteOrderMarks: true))
+        {
+            fileContent = reader.ReadToEnd();
+            encoding = reader.CurrentEncoding;
+        }
 
         if (options.Replace == null)
         {
@@ -147,8 +153,8 @@ static class Program
             {
                 if (options.Diff)
                     PrintDiff(UnifiedDiff.Create(filePath, fileContent, replaced));
-                if (writeChanges)
-                    File.WriteAllText(filePath, replaced);
+                if (writeChanges && replaced != fileContent)
+                    File.WriteAllText(filePath, replaced, encoding);
             }
 
             // Bei --diff besteht die Ausgabe nur aus dem Diff, damit sie sich an patch weiterreichen lässt.

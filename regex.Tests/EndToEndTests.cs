@@ -122,6 +122,23 @@ public sealed class EndToEndTests : IDisposable
         Assert.Equal("id=Bob and id=Ann\n", File.ReadAllText(file));
     }
 
+    [Theory]
+    [InlineData("utf-8", true)]
+    [InlineData("utf-8", false)]
+    [InlineData("utf-16", true)]
+    [InlineData("utf-16BE", true)]
+    public void Replace_PreservesEncoding(string name, bool bom)
+    {
+        var encoding = bom ? System.Text.Encoding.GetEncoding(name) : new System.Text.UTF8Encoding(false);
+        var file = Path.Combine(_dir, "encoded.txt");
+        File.WriteAllText(file, "Grüße Bob", encoding);
+
+        var (exitCode, _, _) = Run("-R", "Ann", "Bob", file);
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(encoding.GetPreamble().Concat(encoding.GetBytes("Grüße Ann")).ToArray(), File.ReadAllBytes(file));
+    }
+
     [Fact]
     public void Replace_WithoutMatches_LeavesFileUntouched()
     {
